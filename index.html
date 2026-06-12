@@ -1,0 +1,1098 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Costa Brava 2026 — The Boys' Decision Dashboard</title>
+<meta name="theme-color" content="#0b0e14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --bg:#0b0e14; --bg2:#10141d; --card:#151b27; --card2:#1b2333;
+    --line:#252f44; --txt:#e8edf6; --muted:#8b97ad; --dim:#5d6981;
+    --accent:#39d98a; --accent2:#4cc2ff; --gold:#ffc555; --red:#ff6b6b; --amber:#ffb84d;
+    --r:16px; --shadow:0 10px 35px rgba(0,0,0,.45);
+    --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--txt);font-family:var(--font);line-height:1.55;
+    background-image:radial-gradient(1200px 500px at 70% -10%,rgba(76,194,255,.07),transparent),
+                     radial-gradient(900px 400px at 10% 0%,rgba(57,217,138,.06),transparent)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px 90px}
+  ::selection{background:rgba(76,194,255,.35)}
+
+  /* NAV */
+  nav{position:sticky;top:0;z-index:50;background:rgba(11,14,20,.82);backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line)}
+  nav .inner{max-width:1180px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:10px 20px}
+  nav a{color:var(--muted);text-decoration:none;font-size:.8rem;font-weight:600;letter-spacing:.02em;
+    padding:7px 13px;border-radius:99px;white-space:nowrap;transition:all .2s}
+  nav a:hover{color:var(--txt);background:var(--card2)}
+
+  /* HERO */
+  header{padding:58px 0 26px;text-align:center}
+  .kicker{font-size:.75rem;font-weight:700;letter-spacing:.25em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(1.9rem,4.5vw,3.1rem);font-weight:800;letter-spacing:-.02em;margin:10px 0 8px;
+    background:linear-gradient(100deg,#fff 30%,#9fd8ff 70%,#39d98a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .sub{color:var(--muted);max-width:640px;margin:0 auto;font-size:.97rem}
+  .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 15px;font-size:.8rem;color:var(--muted)}
+  .chip b{color:var(--txt)}
+
+  /* TOGGLE */
+  .toggle-zone{display:flex;flex-direction:column;align-items:center;gap:10px;margin:28px 0 8px}
+  .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px;box-shadow:var(--shadow)}
+  .seg button{border:none;background:transparent;color:var(--muted);font-family:var(--font);font-weight:700;
+    font-size:.86rem;padding:11px 22px;border-radius:99px;cursor:pointer;transition:all .25s}
+  .seg button.on{background:linear-gradient(120deg,var(--accent2),var(--accent));color:#06131f}
+  .toggle-note{font-size:.78rem;color:var(--dim)}
+
+  h2{font-size:1.45rem;font-weight:800;letter-spacing:-.01em;margin:60px 0 6px;scroll-margin-top:70px}
+  .h2sub{color:var(--muted);font-size:.9rem;margin-bottom:22px}
+  .accentbar{display:inline-block;width:26px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--accent2),var(--accent));margin-right:10px;vertical-align:middle}
+
+  /* PROPERTY CARDS */
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:20px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;
+    transition:transform .25s,box-shadow .25s,border-color .25s;display:flex;flex-direction:column}
+  .pcard:hover{transform:translateY(-5px);box-shadow:var(--shadow);border-color:#34507a}
+  .pimg{height:185px;position:relative;background:linear-gradient(135deg,#1d2c44,#11202e)}
+  .pimg img{width:100%;height:100%;object-fit:cover;display:block}
+  .rankbadge{position:absolute;top:12px;left:12px;background:rgba(8,12,18,.78);backdrop-filter:blur(6px);
+    border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:.74rem;font-weight:700}
+  .scorebadge{position:absolute;top:12px;right:12px;width:54px;height:54px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.02rem;
+    background:rgba(8,12,18,.85);backdrop-filter:blur(6px);border:2px solid var(--accent)}
+  .pbody{padding:18px 18px 16px;display:flex;flex-direction:column;gap:11px;flex:1}
+  .pname{font-size:1.06rem;font-weight:800;line-height:1.3}
+  .ploc{color:var(--muted);font-size:.8rem;margin-top:2px}
+  .stars{color:var(--gold);font-size:.82rem;font-weight:700}
+  .stars span{color:var(--muted);font-weight:500}
+  .statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;
+    background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 6px}
+  .statrow div b{display:block;font-size:.95rem}
+  .statrow div span{font-size:.66rem;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+  .pricebox{background:linear-gradient(120deg,rgba(76,194,255,.09),rgba(57,217,138,.09));
+    border:1px solid #2a3d57;border-radius:12px;padding:13px 15px}
+  .pricebox .total{font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
+  .pricebox .total small{font-size:.8rem;color:var(--muted);font-weight:600}
+  .ppline{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-top:4px}
+  .ppline b{color:var(--txt)}
+  .flagline{display:flex;flex-wrap:wrap;gap:6px}
+  .tag{font-size:.69rem;font-weight:700;border-radius:7px;padding:4px 9px;letter-spacing:.02em}
+  .tag.good{background:rgba(57,217,138,.13);color:var(--accent);border:1px solid rgba(57,217,138,.35)}
+  .tag.warn{background:rgba(255,184,77,.12);color:var(--amber);border:1px solid rgba(255,184,77,.35)}
+  .tag.bad{background:rgba(255,107,107,.13);color:var(--red);border:1px solid rgba(255,107,107,.4)}
+  .btnrow{display:flex;gap:9px;margin-top:auto}
+  .btn{flex:1;border:none;border-radius:11px;padding:11px 10px;font-family:var(--font);font-weight:700;
+    font-size:.82rem;cursor:pointer;transition:all .2s;text-align:center;text-decoration:none}
+  .btn.primary{background:linear-gradient(120deg,var(--accent2),var(--accent));color:#06131f}
+  .btn.primary:hover{filter:brightness(1.12)}
+  .btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:#41598a}
+
+  /* TABLES */
+  .tablecard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:620px}
+  th{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);text-align:left;
+    padding:13px 16px;border-bottom:1px solid var(--line);background:var(--bg2)}
+  td{padding:12px 16px;border-bottom:1px solid #1c2536;vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:rgba(76,194,255,.03)}
+  td.num{font-variant-numeric:tabular-nums;font-weight:700}
+  .ok{color:var(--accent);font-weight:700}.meh{color:var(--amber);font-weight:700}.no{color:var(--red);font-weight:700}
+
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:14px}
+  details summary{cursor:pointer;font-weight:700;font-size:.86rem;color:var(--accent2)}
+  details p{font-size:.84rem;color:var(--muted);margin-top:10px}
+  code{background:var(--bg2);padding:2px 7px;border-radius:6px;font-size:.8rem;color:#9fd8ff}
+
+  /* FLAGS */
+  .flagcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--red);
+    border-radius:12px;padding:16px 18px}
+  .flagcard.amber{border-left-color:var(--amber)}
+  .flagcard.green{border-left-color:var(--accent)}
+  .flagcard h3{font-size:.92rem;margin-bottom:8px}
+  .flagcard ul{list-style:none}
+  .flagcard li{font-size:.82rem;color:var(--muted);padding:4px 0 4px 18px;position:relative}
+  .flagcard li::before{content:'›';position:absolute;left:2px;color:var(--dim)}
+
+  /* BED MAPPER */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .tabs button{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:10px;
+    padding:9px 16px;font-family:var(--font);font-weight:700;font-size:.8rem;cursor:pointer;transition:all .2s}
+  .tabs button.on{background:var(--card2);color:var(--txt);border-color:var(--accent2)}
+  .namesbar{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:8px;margin-bottom:18px}
+  .namesbar input{background:var(--card);border:1px solid var(--line);border-radius:9px;color:var(--txt);
+    padding:8px 10px;font-family:var(--font);font-size:.8rem;text-align:center}
+  .namesbar input:focus{outline:none;border-color:var(--accent2)}
+  .rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .room{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .room h4{font-size:.84rem;margin-bottom:3px}
+  .room .rmeta{font-size:.7rem;color:var(--dim);margin-bottom:10px}
+  .bed{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg2);
+    border:1px solid var(--line);border-radius:9px;padding:7px 10px;margin-top:6px}
+  .bed span{font-size:.76rem;color:var(--muted)}
+  .bed select{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:7px;
+    font-family:var(--font);font-size:.76rem;padding:5px 7px;cursor:pointer;max-width:120px}
+  .assigncount{font-size:.8rem;color:var(--muted);margin-top:14px}
+  .assigncount b{color:var(--accent)}
+
+  /* VOTE */
+  .votegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .votebtn{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;cursor:pointer;
+    font-family:var(--font);color:var(--txt);text-align:left;transition:all .2s}
+  .votebtn:hover{border-color:var(--accent);transform:translateY(-3px)}
+  .votebtn .vname{font-weight:800;font-size:.95rem}
+  .votebtn .vhint{font-size:.74rem;color:var(--dim);margin-top:3px}
+  .votebar{height:9px;background:var(--bg2);border-radius:99px;margin-top:13px;overflow:hidden}
+  .votebar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));width:0%;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .votecount{font-size:.78rem;color:var(--muted);margin-top:7px}
+  .voteactions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+
+  /* PACKING */
+  .weatherstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+  .wcell{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  .wcell .big{font-size:1.3rem;font-weight:800}
+  .wcell .lbl{font-size:.68rem;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;margin-top:3px}
+  .packgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .packcat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px}
+  .packcat h4{font-size:.85rem;margin-bottom:9px}
+  .packcat label{display:flex;gap:9px;align-items:flex-start;font-size:.8rem;color:var(--muted);
+    padding:5px 0;cursor:pointer;transition:color .15s}
+  .packcat label:hover{color:var(--txt)}
+  .packcat input{accent-color:var(--accent);margin-top:3px}
+  .packcat input:checked + span{text-decoration:line-through;opacity:.5}
+  .packprog{height:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-bottom:16px}
+  .packprog i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .4s}
+
+  /* MODAL */
+  .modal{position:fixed;inset:0;background:rgba(4,6,10,.75);backdrop-filter:blur(6px);z-index:100;
+    display:none;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow-y:auto}
+  .modal.open{display:flex}
+  .mbox{background:var(--card);border:1px solid #2c3b58;border-radius:18px;max-width:680px;width:100%;
+    padding:26px 28px;animation:pop .25s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+  .mbox h3{font-size:1.2rem;margin-bottom:2px}
+  .mclose{float:right;background:var(--card2);border:1px solid var(--line);color:var(--muted);width:34px;height:34px;
+    border-radius:50%;cursor:pointer;font-size:1rem;font-family:var(--font)}
+  .mclose:hover{color:var(--txt)}
+  .msec{margin-top:16px}
+  .msec h5{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent2);margin-bottom:7px}
+  .msec p,.msec li{font-size:.84rem;color:var(--muted)}
+  .msec ul{list-style:none}
+  .msec li{padding:3px 0 3px 16px;position:relative}
+  .msec li::before{content:'•';position:absolute;left:2px;color:var(--accent)}
+  .scorebars div{margin-bottom:9px}
+  .scorebars .sl{display:flex;justify-content:space-between;font-size:.76rem;color:var(--muted);margin-bottom:3px}
+  .scorebars .sb{height:7px;background:var(--bg2);border-radius:99px;overflow:hidden}
+  .scorebars .sb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+
+  /* MAP */
+  #map{height:480px;border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--shadow);z-index:1}
+  .mapfilters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .mapfilters button{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:99px;
+    padding:8px 15px;font-family:var(--font);font-weight:700;font-size:.78rem;cursor:pointer;transition:all .2s}
+  .mapfilters button.on{background:var(--card2);color:var(--txt);border-color:var(--accent2)}
+  .pin{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;
+    font-size:17px;background:rgba(11,14,20,.92);border:2px solid var(--line);box-shadow:0 3px 10px rgba(0,0,0,.5)}
+  .pin.stay{border-color:var(--accent);width:40px;height:40px;font-size:20px}
+  .pin.padel{border-color:var(--accent2)}
+  .pin.beach{border-color:var(--gold)}
+  .pin.food{border-color:var(--red)}
+  .leaflet-popup-content-wrapper{background:var(--card2);color:var(--txt);border:1px solid var(--line);
+    border-radius:12px;font-family:var(--font)}
+  .leaflet-popup-tip{background:var(--card2)}
+  .leaflet-popup-content{margin:13px 16px;font-size:.82rem;line-height:1.5}
+  .leaflet-popup-content b{font-size:.88rem}
+  .leaflet-popup-content .pcat{color:var(--accent2);font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+  .leaflet-popup-content .pnote{color:var(--muted);margin:4px 0 8px}
+  .leaflet-popup-content a{color:var(--accent);font-weight:700;text-decoration:none}
+  .leaflet-container{background:#0e1219}
+  .leaflet-control-attribution{background:rgba(11,14,20,.7)!important;color:var(--dim)!important;font-size:.6rem!important}
+  .leaflet-control-attribution a{color:var(--muted)!important}
+  .leaflet-bar a{background:var(--card2)!important;color:var(--txt)!important;border-color:var(--line)!important}
+
+  footer{margin-top:70px;text-align:center;color:var(--dim);font-size:.74rem;line-height:1.8}
+  footer a{color:var(--muted)}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--card2);
+    border:1px solid var(--accent);color:var(--txt);padding:11px 22px;border-radius:99px;font-size:.83rem;
+    font-weight:600;z-index:200;transition:transform .3s;box-shadow:var(--shadow)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  /* ===== MOBILE / iPHONE ===== */
+  @media(max-width:640px){
+    .wrap{padding:0 14px 70px}
+    header{padding:36px 0 18px}
+    h1{font-size:2rem}
+    .sub{font-size:.88rem}
+    h2{margin-top:44px;font-size:1.25rem}
+    .chips{gap:6px}
+    .chip{padding:6px 11px;font-size:.72rem}
+    .seg{width:100%;max-width:420px}
+    .seg button{flex:1;padding:11px 8px;font-size:.72rem}
+    .grid3{grid-template-columns:1fr}
+    .pimg{height:200px}
+    table{min-width:560px;font-size:.8rem}
+    th,td{padding:10px 12px}
+    .tablecard{margin:0 -2px;-webkit-overflow-scrolling:touch}
+    .namesbar{grid-template-columns:repeat(4,1fr)}
+    .namesbar input{font-size:.74rem;padding:8px 4px}
+    .rooms,.votegrid,.packgrid{grid-template-columns:1fr}
+    #map{height:62vh;min-height:380px}
+    .mapfilters button{padding:8px 12px;font-size:.72rem}
+    .mbox{padding:20px 18px;border-radius:16px}
+    .modal{padding:3vh 10px}
+    .btn{padding:13px 10px}
+    .bed select{max-width:140px;padding:7px 8px;font-size:.8rem}
+    nav .inner{padding:9px 12px}
+  }
+  @media(hover:none){
+    .pcard:hover{transform:none}
+    .votebtn:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+
+<noscript>
+  <div style="background:#2a1f33;border-bottom:1px solid #5a3d77;color:#d9c9ef;font-size:.8rem;padding:12px 18px;text-align:center;line-height:1.5">
+    👀 <b>Preview mode</b> — you're viewing this without JavaScript (WhatsApp/iPhone file preview does this).
+    All scores, prices and info below are visible, but the <b>map, bed draft and voting</b> need a real browser:
+    tap the share icon and open in <b>Safari</b>, or use the website link from the group chat.
+  </div>
+</noscript>
+<nav><div class="inner">
+  <a href="#contenders">🏠 Contenders</a>
+  <a href="#map-section">🗺️ Map</a>
+  <a href="#money">💸 Money</a>
+  <a href="#flags">🚩 Red Flags</a>
+  <a href="#heat">🌡️ Heat Check</a>
+  <a href="#activities">🎾 Padel &amp; Beaches</a>
+  <a href="#beds">🛏️ Bed Draft</a>
+  <a href="#vote">🗳️ Vote</a>
+  <a href="#packing">🎒 Packing</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <div class="kicker">Boys' Trip · Decision Dashboard</div>
+  <h1>Costa Brava 2026</h1>
+  <p class="sub">Three villas. Eight guys. One decision. Every listing below was scraped and analyzed in depth — fine print, fees, reviews and all. Flip the toggle, check the flags, draft your beds, cast your vote.</p>
+  <div class="chips">
+    <span class="chip">📅 <b>Aug 22–29</b> (or 21–29 w/ BCN)</span>
+    <span class="chip">👥 <b>8 guys</b></span>
+    <span class="chip">💰 Prices in <b>CHF</b></span>
+    <span class="chip">🌡️ <b>28–30°C</b>, sea ~25°C</span>
+  </div>
+  <div class="toggle-zone">
+    <div class="seg" role="tablist">
+      <button id="segA" class="on" onclick="setOption('A')">Option A · 7 Nights Villa</button>
+      <button id="segB" onclick="setOption('B')">Option B · 2N Barcelona + 6N Villa</button>
+    </div>
+    <div class="toggle-note" id="toggleNote">Pure villa: Aug 22 → 29, full 7-night listed price.</div>
+  </div>
+</header>
+
+<!-- CONTENDERS -->
+<h2 id="contenders"><span class="accentbar"></span>The Contenders</h2>
+<p class="h2sub">Suitability Score = weighted for YOUR profile: on-site sports 25% · beach &amp; vibe 25% · summer comfort 20% · group-friendliness 15% · reviews &amp; trust 15%. Tap “Deep Dive” for the receipts.</p>
+<div class="grid3" id="cards">
+    <article class="pcard">
+      <div class="pimg">
+        <img src="https://a0.muscache.com/im/pictures/9fa32786-0ad5-444b-bd22-926390e03bd6.jpg?im_w=720" alt="Two-Pool Girona Villa" loading="lazy" onerror="this.style.display='none'">
+        <span class="rankbadge">🥇 Top score</span>
+        <span class="scorebadge" title="Suitability score">80</span>
+      </div>
+      <div class="pbody">
+        <div>
+          <div class="pname">P1 · Two-Pool Girona Villa</div>
+          <div class="ploc">📍 Girona hills · views over Empordà &amp; Costa Brava</div>
+        </div>
+        <div class="stars">★ 4.82 <span>· 95 reviews · Yvan · Superhost, 12 yrs</span></div>
+        <div class="statrow">
+          <div><b>14</b><span>guests</span></div>
+          <div><b>4</b><span>bedrms</span></div>
+          <div><b>11</b><span>beds</span></div>
+          <div><b>4</b><span>baths</span></div>
+        </div>
+        <div class="pricebox">
+          <div class="total">CHF 4'370 <small>total · 7 nights villa</small></div>
+          <div class="ppline"><span>Per person</span><b>CHF 546.25</b></div>
+          <div class="ppline"><span>Per person / day (7 nights)</span><b>CHF 78.04</b></div>
+        </div>
+        <div class="flagline"><span class="tag good">2 POOLS</span><span class="tag good">BILLIARDS</span><span class="tag warn">AC UNLISTED</span><span class="tag warn">POOL HEAT FEE</span></div>
+        <div class="btnrow">
+          <button class="btn primary" onclick="openModal('p1')">🔍 Deep Dive</button>
+          <a class="btn ghost" href="https://www.airbnb.com/rooms/19041226" target="_blank" rel="noopener">Airbnb ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="pcard">
+      <div class="pimg">
+        <img src="https://a0.muscache.com/im/pictures/prohost-api/Hosting-1046234322442635759/original/4bc3c873-1861-4d9d-bd79-18fdd8a0920a.jpeg?im_w=720" alt="Mas Maria Carmen Dalmau" loading="lazy" onerror="this.style.display='none'">
+        <span class="rankbadge">🥉 #3</span>
+        <span class="scorebadge" title="Suitability score">67</span>
+      </div>
+      <div class="pbody">
+        <div>
+          <div class="pname">P2 · Mas Maria Carmen Dalmau</div>
+          <div class="ploc">📍 Ravós del Terri · 15 km north of Girona, near Banyoles</div>
+        </div>
+        <div class="stars">★ 4.63 <span>· 16 reviews · Els Majordoms · pro mgmt, 10 yrs</span></div>
+        <div class="statrow">
+          <div><b>12</b><span>guests</span></div>
+          <div><b>5</b><span>bedrms</span></div>
+          <div><b>11</b><span>beds</span></div>
+          <div><b>3</b><span>baths</span></div>
+        </div>
+        <div class="pricebox">
+          <div class="total">CHF 4'490 <small>total · 7 nights villa</small></div>
+          <div class="ppline"><span>Per person</span><b>CHF 561.25</b></div>
+          <div class="ppline"><span>Per person / day (7 nights)</span><b>CHF 80.18</b></div>
+        </div>
+        <div class="flagline"><span class="tag good">ALL SINGLE BEDS</span><span class="tag good">SPORTS-TEAM FRIENDLY</span><span class="tag warn">BEACH 50–60 MIN</span><span class="tag warn">FANS IN BEDROOMS</span></div>
+        <div class="btnrow">
+          <button class="btn primary" onclick="openModal('p2')">🔍 Deep Dive</button>
+          <a class="btn ghost" href="https://www.airbnb.com/rooms/1046234322442635759" target="_blank" rel="noopener">Airbnb ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="pcard">
+      <div class="pimg">
+        <img src="https://a0.muscache.com/im/pictures/7b3e01d3-a3d5-42bd-b09e-57ce6cd56536.jpg?im_w=720" alt="Begur Masía · Mas Frigolet" loading="lazy" onerror="this.style.display='none'">
+        <span class="rankbadge">🥈 #2</span>
+        <span class="scorebadge" title="Suitability score">75</span>
+      </div>
+      <div class="pbody">
+        <div>
+          <div class="pname">P3 · Begur Masía · Mas Frigolet</div>
+          <div class="ploc">📍 Baix Empordà · minutes from Begur, Pals &amp; Peratallada</div>
+        </div>
+        <div class="stars">★ 4.83 <span>· 77 reviews · En Ville · Superhost, 13 yrs</span></div>
+        <div class="statrow">
+          <div><b>14</b><span>guests</span></div>
+          <div><b>6</b><span>bedrms</span></div>
+          <div><b>13</b><span>beds</span></div>
+          <div><b>5</b><span>baths</span></div>
+        </div>
+        <div class="pricebox">
+          <div class="total">CHF 4'570 <small>total · 7 nights villa</small></div>
+          <div class="ppline"><span>Per person</span><b>CHF 571.25</b></div>
+          <div class="ppline"><span>Per person / day (7 nights)</span><b>CHF 81.61</b></div>
+        </div>
+        <div class="flagline"><span class="tag bad">FAMILIES ONLY</span><span class="tag good">BEST LOCATION</span><span class="tag good">5 BATHS</span><span class="tag warn">AC UNLISTED</span></div>
+        <div class="btnrow">
+          <button class="btn primary" onclick="openModal('p3')">🔍 Deep Dive</button>
+          <a class="btn ghost" href="https://www.airbnb.com/rooms/12063513" target="_blank" rel="noopener">Airbnb ↗</a>
+        </div>
+      </div>
+    </article></div>
+
+<!-- MAP -->
+<h2 id="map-section"><span class="accentbar"></span>The Battle Map</h2>
+<p class="h2sub">Every place from this dashboard, pinned. Tap a pin for details + Google Maps directions. Airbnb pins are approximate — exact addresses are revealed after booking. Filter by category below.</p>
+<div class="mapfilters" id="mapfilters" style="display: none;"></div>
+<div id="map"><div style="padding:18px;height:100%;overflow-y:auto">
+        <div style="font-size:.78rem;color:var(--amber);margin-bottom:12px">🗺️ The interactive map loads when this page is opened in a browser with internet — here's the full list meanwhile:</div>
+        
+      <div style="margin-bottom:14px">
+        <div style="font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent2);margin-bottom:7px">🏠 The 3 Villas</div>
+        
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🏠 <b>P1 · Two-Pool Girona Villa</b> — <span style="color:var(--muted)">Suitability 80 · 2 pools, billiards · location approximate</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🏠 <b>P2 · Mas Maria Carmen Dalmau</b> — <span style="color:var(--muted)">Suitability 67 · all single beds, sports-team friendly · Ravós del Terri</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🏠 <b>P3 · Begur Masía (Mas Frigolet)</b> — <span style="color:var(--muted)">Suitability 75 · best location, ⚠️ families-only rule · location approximate</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🏙️ <b>Barcelona (Option B, 2 nights)</b> — <span style="color:var(--muted)">Aug 21–23 if you take the City + Villa split · CHF 1,200 group est.</span>
+          </div>
+      </div>
+      <div style="margin-bottom:14px">
+        <div style="font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent2);margin-bottom:7px">🎾 Padel &amp; Sport</div>
+        
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🎾 <b>Pádel Indians Begur</b> — <span style="color:var(--muted)">4 courts + 200 m² pool + bar/restaurant, in Begur itself</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🎾 <b>Serres de Pals Sport Club</b> — <span style="color:var(--muted)">4 padel courts with floodlights, near Pals golf</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🎾 <b>La Granota · Tennis i Pàdel Palafrugell</b> — <span style="color:var(--muted)">5 padel + 2 tennis courts, bookable on Playtomic</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🎾 <b>Gimnàs Triops, Banyoles</b> — <span style="color:var(--muted)">3 padel courts, online booking · 10 min from P2</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🎾 <b>Club Tennis Banyoles</b> — <span style="color:var(--muted)">2 padel courts + tennis · 10 min from P2</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🚣 <b>Lake Banyoles</b> — <span style="color:var(--muted)">Kayak, SUP, open-water swimming · 1992 Olympic rowing lake</span>
+          </div>
+      </div>
+      <div style="margin-bottom:14px">
+        <div style="font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent2);margin-bottom:7px">🏖️ Beaches</div>
+        
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🏖️ <b>Aiguablava</b> — <span style="color:var(--muted)">Crystal-clear cove, the Begur classic</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🏖️ <b>Sa Tuna</b> — <span style="color:var(--muted)">Tiny fishing-village cove, great swimming</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🏖️ <b>Sa Riera</b> — <span style="color:var(--muted)">Biggest Begur beach, beach bars</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🏖️ <b>Platja Fonda</b> — <span style="color:var(--muted)">Wild, deep-water beach below cliffs — fewer crowds</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🏖️ <b>Platja de Pals</b> — <span style="color:var(--muted)">Long sandy beach, room for games</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🍹 <b>Xiringuito Illa Roja</b> — <span style="color:var(--muted)">Legendary chiringuito on the sand between Sa Riera &amp; Pals</span>
+          </div>
+      </div>
+      <div style="margin-bottom:14px">
+        <div style="font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent2);margin-bottom:7px">🍽️ Food &amp; Towns</div>
+        
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🍽️ <b>El Celler de Can Roca</b> — <span style="color:var(--muted)">3★ Michelin, multiple-time world #1 — book months ahead</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🍽️ <b>Bo.TiC, Corçà</b> — <span style="color:var(--muted)">2★ Michelin, creative Catalan · 15 min from P3</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🍽️ <b>Casamar, Llafranc</b> — <span style="color:var(--muted)">1★ Michelin, seafood with harbour views</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🔥 <b>Toc al Mar, Aiguablava</b> — <span style="color:var(--muted)">Charcoal BBQ on the sand — peak chiringuito energy</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🏰 <b>Peratallada</b> — <span style="color:var(--muted)">Medieval town packed with restaurants &amp; bars</span>
+          </div>
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            🏛️ <b>Girona Old Town</b> — <span style="color:var(--muted)">Tapas crawls, Game-of-Thrones steps, nightlife</span>
+          </div>
+      </div></div></div>
+
+<!-- MONEY -->
+<h2 id="money"><span class="accentbar"></span>The Money</h2>
+<p class="h2sub" id="moneySub">Option A — 7 nights at the villa, Aug 22–29. Listed Airbnb totals.</p>
+<div class="tablecard"><table id="moneyTable">
+  <thead><tr><th>Property</th><th>Villa Cost</th><th>BCN Hotel</th><th>Total (Group)</th><th>Per Person</th><th>Per Person / Day</th></tr></thead>
+  <tbody><tr>
+      <td><b>P1</b> · Two-Pool Girona Villa</td>
+      <td class="num">CHF 4'370.00</td>
+      <td class="num">—</td>
+      <td class="num" style="color:var(--accent2)">CHF 4'370.00</td>
+      <td class="num">CHF 546.25</td>
+      <td class="num">CHF 78.04</td>
+    </tr><tr>
+      <td><b>P2</b> · Mas Maria Carmen Dalmau</td>
+      <td class="num">CHF 4'490.00</td>
+      <td class="num">—</td>
+      <td class="num" style="color:var(--accent2)">CHF 4'490.00</td>
+      <td class="num">CHF 561.25</td>
+      <td class="num">CHF 80.18</td>
+    </tr><tr>
+      <td><b>P3</b> · Begur Masía · Mas Frigolet</td>
+      <td class="num">CHF 4'570.00</td>
+      <td class="num">—</td>
+      <td class="num" style="color:var(--accent2)">CHF 4'570.00</td>
+      <td class="num">CHF 571.25</td>
+      <td class="num">CHF 81.61</td>
+    </tr></tbody>
+</table></div>
+<details>
+  <summary>Show the math</summary>
+  <p><b>Option A:</b> the listed 7-night price (Aug 22–29). Per person = total ÷ 8. Per person/day = per person ÷ 7 nights.</p>
+  <p><b>Option B:</b> villa for 6 nights (Aug 23–29) at the proportional rate = <code>7-night price × 6/7</code>, plus a flat <code>CHF 1,200</code> baseline for the group's 2-night Barcelona hotel (Aug 21–23). Per person/day divides by the full 8-night trip. <b>Caveat:</b> the proportional 6-night rate is a model — hosts often charge nearly the same for 6 vs 7 nights in peak August (weekly pricing), so treat Option B villa costs as best-case. Worth messaging the hosts.</p>
+  <p>Not included anywhere: tourist tax (~€1–3.50/person/night), P2's optional extras, P1's outdoor-pool heating fee, food, hire car, or the round you owe Marco.</p>
+</details>
+
+<!-- RED FLAGS -->
+<h2 id="flags"><span class="accentbar"></span>Red Flags &amp; Fine Print</h2>
+<p class="h2sub">Found by reading the actual listings — descriptions, house rules and review patterns. This is the section that saves the trip.</p>
+<div class="grid3">
+  <div class="flagcard amber">
+    <h3>🏊 P1 · Two-Pool Girona Villa</h3>
+    <ul>
+      <li><b style="color:var(--amber)">Outdoor pool heating costs extra</b> — “heated according to period and with participation in costs.” Fine in August, but confirm it's open &amp; included.</li>
+      <li>Checkout at <b>10:00 AM sharp</b>; check-in window 5–10 PM.</li>
+      <li>“Must climb stairs” safety note; tower bedroom = 2 bunk beds (4 spots).</li>
+      <li>One bedroom has no door — separated from the living area only by a staircase.</li>
+      <li>AC is <b>not mentioned anywhere</b> in description or top amenities. Indoor pool + fireplace = winter-oriented build. Ask before booking.</li>
+      <li>No “families only” rule found. 14-guest max. Superhost, 12 yrs. ✓</li>
+    </ul>
+  </div>
+  <div class="flagcard amber">
+    <h3>🚲 P2 · Mas Maria Carmen Dalmau</h3>
+    <ul>
+      <li><b style="color:var(--amber)">50–60 min drive to Costa Brava beaches</b> (stated in listing). It's a cycling/countryside base, not a beach base.</li>
+      <li>AC <b>only in the living/dining room</b> — bedrooms get fans. August nights could be sweaty.</li>
+      <li>Only <b>3 bathrooms</b> for 8 guys.</li>
+      <li>Security deposit hold on a credit card at arrival + mandatory online check-in.</li>
+      <li>3 indoor security cameras (host says alarm-triggered only) + exterior cameras.</li>
+      <li>Paid extras: late arrival €60, pool towels €8.50/pp, extra linen €17.50/pp.</li>
+      <li>Weakest reviews: 4.63★ from only 16 reviews, incl. one 2★; check-in rated 4.3.</li>
+      <li><b style="color:var(--accent)">Green flag:</b> “popular choice among international sports teams” — zero issue with a group of 8 guys. All 11 beds are singles.</li>
+    </ul>
+  </div>
+  <div class="flagcard">
+    <h3>🚨 P3 · Begur Masía (Mas Frigolet)</h3>
+    <ul>
+      <li><b style="color:var(--red)">“ONLY FOR FAMILIES. No events or parties accepted.”</b> — verbatim from the listing. This is exactly the red flag you asked about. A booking request from 8 adult males may be declined or, worse, cancelled later. Message the host honestly before paying anything.</li>
+      <li>Check-in after 8 PM costs <b>€100 extra</b>; checkout 10 AM.</li>
+      <li>6th “bedroom” is a single service room with interior ventilation only.</li>
+      <li>No AC mentioned (heating + fireplaces are); stone masía walls help, but verify.</li>
+      <li>No billiards; bikes are 2 adult + 2 kids'.</li>
+      <li>Otherwise the best listing on paper: 4.83★, 77 reviews, Superhost, location rated 4.9, beach access. Which makes the rule sting more.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- HEAT CHECK -->
+<h2 id="heat"><span class="accentbar"></span>Heat Check — Late August Comfort</h2>
+<p class="h2sub">Inland Girona runs 28–31°C days / 18–21°C nights in late August, with humidity. Here's how each place copes.</p>
+<div class="tablecard"><table>
+  <thead><tr><th>Comfort factor</th><th>P1 · Girona Villa</th><th>P2 · Mas Dalmau</th><th>P3 · Begur Masía</th></tr></thead>
+  <tbody>
+    <tr><td>Air conditioning</td><td class="meh">Not listed — verify with host</td><td class="meh">Living room only; fans in bedrooms</td><td class="meh">Not listed — verify with host</td></tr>
+    <tr><td>Pools to cool off</td><td class="ok">2 (outdoor + indoor)</td><td class="ok">1 saltwater, open 24h</td><td class="ok">1 outdoor</td></tr>
+    <tr><td>Building thermal mass</td><td class="ok">Stone villa + shaded 10,000 m² garden</td><td class="ok">1786 stone masía</td><td class="ok">18th-c. stone masía in forest</td></tr>
+    <tr><td>Sea breeze access</td><td class="meh">~30–40 min drive (est.)</td><td class="no">50–60 min drive</td><td class="ok">Minutes from the coast</td></tr>
+    <tr><td>Bathrooms for 8 sweaty guys</td><td class="ok">4</td><td class="meh">3</td><td class="ok">5</td></tr>
+  </tbody>
+</table></div>
+
+<!-- ACTIVITIES -->
+<h2 id="activities"><span class="accentbar"></span>Padel, Beaches &amp; Food</h2>
+<p class="h2sub">Verified nearby facilities — padel was a specific request, so it got special attention.</p>
+<div class="tablecard"><table>
+  <thead><tr><th></th><th>P1 · Girona Villa</th><th>P2 · Mas Dalmau</th><th>P3 · Begur Masía</th></tr></thead>
+  <tbody>
+    <tr><td><b>🎾 Padel / Tennis</b></td>
+      <td>Girona city has 9+ padel clubs (bookable on Playtomic), ~20–25 min</td>
+      <td><b class="ok">10 min:</b> Gimnàs Triops (3 courts) &amp; Club Tennis Banyoles (2 courts + tennis)</td>
+      <td><b class="ok">Jackpot:</b> Pádel Indians <b>in Begur itself</b> (4 courts + pool + bar), Serres de Pals (4 courts), La Granota Palafrugell (5 padel + 2 tennis)</td></tr>
+    <tr><td><b>🏖️ Beaches</b></td>
+      <td>Costa Brava coast ~30–40 min (exact villa location approximate)</td>
+      <td>50–60 min to coast; <b>Lake Banyoles 10 min</b> (kayak/SUP/swim)</td>
+      <td class="ok">Aiguablava, Sa Tuna, Sa Riera, Platja Fonda, Illa Roja, Pals — all 10–15 min</td></tr>
+    <tr><td><b>🍹 Chiringuitos</b></td>
+      <td>Drive to coast required</td>
+      <td>Drive to coast required</td>
+      <td class="ok">Toc al Mar (Aiguablava, charcoal BBQ on sand), Xiringuito Illa Roja, Sa Riera beach bars</td></tr>
+    <tr><td><b>🍽️ Top-tier food</b></td>
+      <td class="ok">El Celler de Can Roca (3★ Michelin, world-best alumni) in Girona; 16 starred restaurants in the province</td>
+      <td>Girona's restaurant scene 20 min; Banyoles lakeside dining</td>
+      <td class="ok">Bo.TiC (2★, Corçà) ~15 min; Casamar (1★, Llafranc); medieval-town dining in Pals/Peratallada</td></tr>
+    <tr><td><b>🎱 On-site games</b></td>
+      <td class="ok">Billiards, ping-pong, 4 MTBs, trampoline, 2 pools</td>
+      <td class="ok">Billiards, outdoor ping-pong, huge fenced garden (soccer), cycling mecca</td>
+      <td>Ping-pong, badminton, petanca, pool</td></tr>
+  </tbody>
+</table></div>
+
+<!-- BED DRAFT -->
+<h2 id="beds"><span class="accentbar"></span>The Bed Draft</h2>
+<p class="h2sub">Edit the squad names, pick a property tab, assign who sleeps where. Settle it before arrival, not in the driveway. (Assignments live in this page — screenshot to make it binding.)</p>
+<div class="namesbar" id="namesbar"><input value="Finn" maxlength="14" onchange="names[0]=this.value||'Guy 1';renderRooms()"><input value="Smoeni" maxlength="14" onchange="names[1]=this.value||'Guy 2';renderRooms()"><input value="Stegi" maxlength="14" onchange="names[2]=this.value||'Guy 3';renderRooms()"><input value="Ellis" maxlength="14" onchange="names[3]=this.value||'Guy 4';renderRooms()"><input value="Jürg" maxlength="14" onchange="names[4]=this.value||'Guy 5';renderRooms()"><input value="Burri" maxlength="14" onchange="names[5]=this.value||'Guy 6';renderRooms()"><input value="Deif" maxlength="14" onchange="names[6]=this.value||'Guy 7';renderRooms()"><input value="Gerry" maxlength="14" onchange="names[7]=this.value||'Guy 8';renderRooms()"></div>
+<div class="tabs" id="bedtabs"><button class="on" onclick="bedTab='p1';renderTabs();renderRooms()">P1 · Two-Pool Girona Villa</button><button class="" onclick="bedTab='p2';renderTabs();renderRooms()">P2 · Mas Maria Carmen Dalmau</button><button class="" onclick="bedTab='p3';renderTabs();renderRooms()">P3 · Begur Masía · Mas Frigolet</button></div>
+<div class="rooms" id="rooms">
+    <div class="room"><h4>Suite 1 (ground, ensuite, 40 m²)</h4><div class="rmeta">1 sleep spot</div>
+      <div class="bed"><span>🛏 Double bed</span>
+          <select onchange="assign['p1']['0-0']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div>
+    </div>
+    <div class="room"><h4>Suite 2 (ground, ensuite, 40 m²)</h4><div class="rmeta">2 sleep spots</div>
+      <div class="bed"><span>🛏 Double bed</span>
+          <select onchange="assign['p1']['1-0']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div><div class="bed"><span>🛏 Sofa bed</span>
+          <select onchange="assign['p1']['1-1']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div>
+    </div>
+    <div class="room"><h4>Upstairs room (20 m², no door!)</h4><div class="rmeta">1 sleep spot</div>
+      <div class="bed"><span>🛏 Double bed</span>
+          <select onchange="assign['p1']['2-0']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div>
+    </div>
+    <div class="room"><h4>Tower room (bunks)</h4><div class="rmeta">4 sleep spots</div>
+      <div class="bed"><span>🛏 Bunk top</span>
+          <select onchange="assign['p1']['3-0']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div><div class="bed"><span>🛏 Bunk bottom</span>
+          <select onchange="assign['p1']['3-1']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div><div class="bed"><span>🛏 Bunk top 2</span>
+          <select onchange="assign['p1']['3-2']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div><div class="bed"><span>🛏 Bunk bottom 2</span>
+          <select onchange="assign['p1']['3-3']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div>
+    </div>
+    <div class="room"><h4>Pool outbuilding (own bath)</h4><div class="rmeta">4 sleep spots</div>
+      <div class="bed"><span>🛏 Double bed</span>
+          <select onchange="assign['p1']['4-0']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div><div class="bed"><span>🛏 Sofa bed</span>
+          <select onchange="assign['p1']['4-1']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div><div class="bed"><span>🛏 Single A</span>
+          <select onchange="assign['p1']['4-2']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div><div class="bed"><span>🛏 Single B</span>
+          <select onchange="assign['p1']['4-3']=this.value;renderCount()">
+            <option value="">— free —</option>
+            <option>Finn</option><option>Smoeni</option><option>Stegi</option><option>Ellis</option><option>Jürg</option><option>Burri</option><option>Deif</option><option>Gerry</option>
+          </select></div>
+    </div></div>
+<div class="assigncount" id="assigncount"><b>0/8</b> guys assigned in this property</div>
+
+<!-- VOTE -->
+<h2 id="vote"><span class="accentbar"></span>Cast Your Vote</h2>
+<p class="h2sub">Pass the phone / laptop around, everyone taps once. Then copy the result into the group chat and let democracy do its thing.</p>
+<div class="votegrid" id="votegrid"><button class="votebtn" onclick="votes['p1']++;renderVotes()">
+      <div class="vname">P1 · Two-Pool Girona Villa</div>
+      <div class="vhint">Score 80 · ★ 4.82 · tap to vote</div>
+      <div class="votebar"><i style="width:0%"></i></div>
+      <div class="votecount"><b>0</b> votes </div>
+    </button><button class="votebtn" onclick="votes['p2']++;renderVotes()">
+      <div class="vname">P2 · Mas Maria Carmen Dalmau</div>
+      <div class="vhint">Score 67 · ★ 4.63 · tap to vote</div>
+      <div class="votebar"><i style="width:0%"></i></div>
+      <div class="votecount"><b>0</b> votes </div>
+    </button><button class="votebtn" onclick="votes['p3']++;renderVotes()">
+      <div class="vname">P3 · Begur Masía · Mas Frigolet</div>
+      <div class="vhint">Score 75 · ★ 4.83 · tap to vote</div>
+      <div class="votebar"><i style="width:0%"></i></div>
+      <div class="votecount"><b>0</b> votes </div>
+    </button></div>
+<div class="voteactions">
+  <button class="btn ghost" style="flex:0 0 auto;padding:11px 20px" onclick="copyVotes()">📋 Copy results for group chat</button>
+  <button class="btn ghost" style="flex:0 0 auto;padding:11px 20px" onclick="resetVotes()">↺ Reset</button>
+</div>
+
+<!-- PACKING -->
+<h2 id="packing"><span class="accentbar"></span>Packing Assistant</h2>
+<p class="h2sub">Built for late-August Costa Brava: hot days, warm nights, one inevitable thunderstorm, and a lot of pool.</p>
+<div class="weatherstrip">
+  <div class="wcell"><div class="big">29°C</div><div class="lbl">Avg day high</div></div>
+  <div class="wcell"><div class="big">20°C</div><div class="lbl">Night low</div></div>
+  <div class="wcell"><div class="big">25°C</div><div class="lbl">Sea temp</div></div>
+  <div class="wcell"><div class="big">~11h</div><div class="lbl">Sunshine/day</div></div>
+  <div class="wcell"><div class="big">2–3</div><div class="lbl">Storm days/mo</div></div>
+</div>
+<div class="packprog"><i id="packbar"></i></div>
+<div class="packgrid" id="packgrid">
+    <div class="packcat"><h4>🏖️ Beach &amp; Pool</h4>
+      <label><input type="checkbox" onchange="packProgress()"><span>Swim shorts ×2</span></label><label><input type="checkbox" onchange="packProgress()"><span>Quick-dry towel (villas provide pool towels — P2 charges €8.50!)</span></label><label><input type="checkbox" onchange="packProgress()"><span>Sunglasses + strap</span></label><label><input type="checkbox" onchange="packProgress()"><span>Reef-safe SPF 50</span></label><label><input type="checkbox" onchange="packProgress()"><span>Flip flops</span></label><label><input type="checkbox" onchange="packProgress()"><span>Snorkel mask (Aiguablava is crystal)</span></label><label><input type="checkbox" onchange="packProgress()"><span>Waterproof phone pouch</span></label>
+    </div>
+    <div class="packcat"><h4>🎾 Sport Mode</h4>
+      <label><input type="checkbox" onchange="packProgress()"><span>Padel racket (or rent at the club)</span></label><label><input type="checkbox" onchange="packProgress()"><span>Indoor + outdoor sports shoes</span></label><label><input type="checkbox" onchange="packProgress()"><span>Gym shorts &amp; tees ×4</span></label><label><input type="checkbox" onchange="packProgress()"><span>Football for the garden (P2 has a fenced pitch-sized lawn)</span></label><label><input type="checkbox" onchange="packProgress()"><span>Cycling kit if riding Girona routes</span></label><label><input type="checkbox" onchange="packProgress()"><span>Blister plasters</span></label>
+    </div>
+    <div class="packcat"><h4>🌙 Nights Out</h4>
+      <label><input type="checkbox" onchange="packProgress()"><span>1 smart-casual outfit (Michelin reservations!)</span></label><label><input type="checkbox" onchange="packProgress()"><span>Light overshirt for 20°C nights</span></label><label><input type="checkbox" onchange="packProgress()"><span>Decent sneakers</span></label><label><input type="checkbox" onchange="packProgress()"><span>Cash for chiringuitos</span></label><label><input type="checkbox" onchange="packProgress()"><span>Power bank for the way home</span></label>
+    </div>
+    <div class="packcat"><h4>🧠 Group Logistics</h4>
+      <label><input type="checkbox" onchange="packProgress()"><span>Bluetooth speaker (outdoors = quiet-hours aware)</span></label><label><input type="checkbox" onchange="packProgress()"><span>Cards / poker set</span></label><label><input type="checkbox" onchange="packProgress()"><span>EU plug adapters (CH ≠ ES sockets!)</span></label><label><input type="checkbox" onchange="packProgress()"><span>Painkillers &amp; rehydration salts</span></label><label><input type="checkbox" onchange="packProgress()"><span>Driving licence + IDP if needed</span></label><label><input type="checkbox" onchange="packProgress()"><span>Booking confirmations + host phone numbers</span></label><label><input type="checkbox" onchange="packProgress()"><span>Splitwise set up before day 1</span></label>
+    </div></div>
+
+<footer>
+  <p>Listing data pulled live from Airbnb on 12 Jun 2026 · Prices as provided (CHF) · Scores are opinionated, math is not.<br>
+  Padel info: <a href="https://www.padelindians.cat/en" target="_blank">Pádel Indians Begur</a> · <a href="https://playtomic.com/clubs/serres-de-pals-sport-club" target="_blank">Serres de Pals</a> · <a href="https://playtomic.com/clubs/tennis-i-padel-palafrugell" target="_blank">La Granota Palafrugell</a> · <a href="https://www.padelnest.com/club/gimnas-triops/W5J5GGOXJY" target="_blank">Gimnàs Triops Banyoles</a></p>
+</footer>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="mbox" id="mbox"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ DATA ============ */
+const P = [
+{
+  id:'p1', short:'P1', name:'Two-Pool Girona Villa', sub:'“Beautiful Villa with 2 Swimming Pools”',
+  loc:'Girona hills · views over Empordà & Costa Brava',
+  url:'https://www.airbnb.com/rooms/19041226',
+  img:'https://a0.muscache.com/im/pictures/9fa32786-0ad5-444b-bd22-926390e03bd6.jpg?im_w=720',
+  price:4370, rating:4.82, reviews:95, host:'Yvan · Superhost, 12 yrs',
+  guests:14, br:4, beds:11, baths:4,
+  tags:[['good','2 POOLS'],['good','BILLIARDS'],['warn','AC UNLISTED'],['warn','POOL HEAT FEE']],
+  score:{ sports:95, beach:62, comfort:70, group:85, trust:92 },
+  deep:{
+    sleeps:'4 bedrooms / 11 beds: two 40 m² ground-floor suites with ensuite shower rooms & dressing rooms; an upstairs room (20 m², whole floor, no door — separated by staircase); tower room with 2 bunk beds; outbuilding by the pool with double + sofa bed + connecting twin room and its own bathroom. 4 private baths total.',
+    fun:'Heated indoor pool, outdoor pool (heating = paid extra, seasonal), billiard room, ping-pong, 4 mountain bikes, trampoline, indoor BBQ in a 36 m² kitchen, pool house with its own BBQ/fridge/shower. 10,000 m² of garden.',
+    rules:'Check-in 5–10 PM · checkout 10 AM · 14 guests max · “must climb stairs” · no party/family restrictions found.',
+    reviews:'4.82★ over 95 reviews (83% five-star, zero 1–2★). Guests repeatedly praise the pool, indoor spaces and hospitality. Host responds within an hour, 100% rate.',
+    verdict:'The activity fortress. Best on-site fun by a mile and zero group-hostility. Costs: confirm AC exists and whether outdoor pool heating matters in August (it shouldn\'t). Beach trips are a ~30–40 min drive.'
+  }
+},
+{
+  id:'p2', short:'P2', name:'Mas Maria Carmen Dalmau', sub:'1786 Catalan masía, pro-managed by Els Majordoms',
+  loc:'Ravós del Terri · 15 km north of Girona, near Banyoles',
+  url:'https://www.airbnb.com/rooms/1046234322442635759',
+  img:'https://a0.muscache.com/im/pictures/prohost-api/Hosting-1046234322442635759/original/4bc3c873-1861-4d9d-bd79-18fdd8a0920a.jpeg?im_w=720',
+  price:4490, rating:4.63, reviews:16, host:'Els Majordoms · pro mgmt, 10 yrs',
+  guests:12, br:5, beds:11, baths:3,
+  tags:[['good','ALL SINGLE BEDS'],['good','SPORTS-TEAM FRIENDLY'],['warn','BEACH 50–60 MIN'],['warn','FANS IN BEDROOMS']],
+  score:{ sports:80, beach:35, comfort:72, group:88, trust:68 },
+  deep:{
+    sleeps:'5 bedrooms / 11 beds — every bed is a new single (ideal: nobody shares a mattress). 2 bedrooms on ground floor (one ensuite), 2 upstairs by the billiard loft, plus a 4-person garden annex with private bath & entrance. 3 bathrooms total.',
+    fun:'New saltwater pool (24h, year-round) with loungers, billiard table in the upstairs loft, outdoor ping-pong with gear, enormous fenced garden for football, world-famous Girona cycling routes at the door, Lake Banyoles (kayak/SUP/swim) 10 min away.',
+    rules:'Check-in 4–10 PM (€60 after hours) · checkout 11 AM (latest of the three) · security deposit card hold · mandatory online check-in · tourist tax ~€1/pp/night · 3 indoor alarm-triggered cameras + exterior cameras.',
+    reviews:'4.63★ from only 16 reviews — small sample. 75% five-star but one 2★; check-in scores lowest at 4.3. Cleanliness, location and communication all 4.8. Host explicitly courts “international sports teams” — a guys\' group is their core market.',
+    verdict:'The countryside basecamp. Most group-proof booking of the three and the only one where everyone gets his own bed. The trade: it\'s an hour from the sea and bedroom cooling is fan-only. Great if the trip is pool + padel + Girona nights; weak if it\'s chiringuito-driven.'
+  }
+},
+{
+  id:'p3', short:'P3', name:'Begur Masía · Mas Frigolet', sub:'18th-century estate in a natural reserve',
+  loc:'Baix Empordà · minutes from Begur, Pals & Peratallada',
+  url:'https://www.airbnb.com/rooms/12063513',
+  img:'https://a0.muscache.com/im/pictures/7b3e01d3-a3d5-42bd-b09e-57ce6cd56536.jpg?im_w=720',
+  price:4570, rating:4.83, reviews:77, host:'En Ville · Superhost, 13 yrs',
+  guests:14, br:6, beds:13, baths:5,
+  tags:[['bad','FAMILIES ONLY'],['good','BEST LOCATION'],['good','5 BATHS'],['warn','AC UNLISTED']],
+  score:{ sports:68, beach:97, comfort:80, group:25, trust:92 },
+  deep:{
+    sleeps:'6 bedrooms / 13 beds / 5 baths: 5 double bedrooms (3 with fireplaces, 2 with private terraces) + 1 single service room (interior ventilation only). Most rooms shown configured as twin singles.',
+    fun:'Pool in 6,000 m² of gardens + 24,000 m² private forest, ping-pong, badminton, petanca, 4 bicycles (2 adult, 2 kids\'), vineyard & orchard on the estate. No billiards. Beach access listed as an amenity.',
+    rules:'⚠️ Verbatim: “ONLY FOR FAMILIES. No events or parties accepted.” · check-in from 3 PM, +€100 after 8 PM · checkout 10 AM · 14 guests max.',
+    reviews:'4.83★ over 77 reviews, location rated 4.9 and communication 5.0. Reviews rave about beaches (15 mentions), pool (26) and the setting (40). Superhost with 6,569 total reviews across properties.',
+    verdict:'On paper the perfect guys\' base: best beaches, chiringuitos and padel of the three, 5 bathrooms, top ratings. But the families-only rule is a live grenade — 8 male friends booking this risks rejection or cancellation. Only viable if you message the host first, describe the group honestly (relaxed friends\' holiday, no party), and get written approval.'
+  }
+}
+];
+const W = { sports:.25, beach:.25, comfort:.20, group:.15, trust:.15 };
+const SL = { sports:'On-site sports & games', beach:'Beach / chiringuito / vibe', comfort:'Summer comfort (AC·baths·beds)', group:'Group-friendliness (rules)', trust:'Reviews & trust' };
+const BCN = 1200;
+P.forEach(p => p.total = Math.round(Object.keys(W).reduce((s,k)=>s+p.score[k]*W[k],0)));
+
+const chf = n => 'CHF ' + n.toLocaleString('en-CH',{minimumFractionDigits:0, maximumFractionDigits:0});
+const chf2 = n => 'CHF ' + n.toLocaleString('en-CH',{minimumFractionDigits:2, maximumFractionDigits:2});
+function priceFor(p, opt){
+  if(opt==='A') return { villa:p.price, hotel:0, total:p.price, nights:7, pp:p.price/8, ppd:p.price/8/7 };
+  const villa = p.price*6/7, total = villa+BCN;
+  return { villa, hotel:BCN, total, nights:8, pp:total/8, ppd:total/8/8 };
+}
+
+/* ============ STATE ============ */
+let OPT = 'A';
+
+/* ============ CARDS ============ */
+function renderCards(){
+  const ranked = [...P].sort((a,b)=>b.total-a.total);
+  document.getElementById('cards').innerHTML = P.map(p=>{
+    const pr = priceFor(p,OPT);
+    const rank = ranked.indexOf(p)+1;
+    const medal = rank===1?'🥇 Top score':rank===2?'🥈 #2':'🥉 #3';
+    return `
+    <article class="pcard">
+      <div class="pimg">
+        <img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'">
+        <span class="rankbadge">${medal}</span>
+        <span class="scorebadge" title="Suitability score">${p.total}</span>
+      </div>
+      <div class="pbody">
+        <div>
+          <div class="pname">${p.short} · ${p.name}</div>
+          <div class="ploc">📍 ${p.loc}</div>
+        </div>
+        <div class="stars">★ ${p.rating} <span>· ${p.reviews} reviews · ${p.host}</span></div>
+        <div class="statrow">
+          <div><b>${p.guests}</b><span>guests</span></div>
+          <div><b>${p.br}</b><span>bedrms</span></div>
+          <div><b>${p.beds}</b><span>beds</span></div>
+          <div><b>${p.baths}</b><span>baths</span></div>
+        </div>
+        <div class="pricebox">
+          <div class="total">${chf(Math.round(pr.total))} <small>total · ${OPT==='A'?'7 nights villa':'2N BCN + 6N villa'}</small></div>
+          <div class="ppline"><span>Per person</span><b>${chf2(pr.pp)}</b></div>
+          <div class="ppline"><span>Per person / day (${pr.nights} nights)</span><b>${chf2(pr.ppd)}</b></div>
+        </div>
+        <div class="flagline">${p.tags.map(t=>`<span class="tag ${t[0]}">${t[1]}</span>`).join('')}</div>
+        <div class="btnrow">
+          <button class="btn primary" onclick="openModal('${p.id}')">🔍 Deep Dive</button>
+          <a class="btn ghost" href="${p.url}" target="_blank" rel="noopener">Airbnb ↗</a>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+/* ============ MONEY TABLE ============ */
+function renderMoney(){
+  document.getElementById('moneySub').textContent = OPT==='A'
+    ? 'Option A — 7 nights at the villa, Aug 22–29. Listed Airbnb totals.'
+    : 'Option B — 2 nights downtown Barcelona (flat CHF 1,200 group baseline, Aug 21–23) + 6 nights at the villa (proportional rate, Aug 23–29).';
+  document.getElementById('moneyTable').querySelector('tbody').innerHTML = P.map(p=>{
+    const pr = priceFor(p,OPT);
+    return `<tr>
+      <td><b>${p.short}</b> · ${p.name}</td>
+      <td class="num">${chf2(pr.villa)}${OPT==='B'?' <span style="color:var(--dim);font-weight:400">(6/7 × '+chf(p.price)+')</span>':''}</td>
+      <td class="num">${pr.hotel?chf(pr.hotel):'—'}</td>
+      <td class="num" style="color:var(--accent2)">${chf2(pr.total)}</td>
+      <td class="num">${chf2(pr.pp)}</td>
+      <td class="num">${chf2(pr.ppd)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function setOption(o){
+  OPT = o;
+  document.getElementById('segA').classList.toggle('on', o==='A');
+  document.getElementById('segB').classList.toggle('on', o==='B');
+  document.getElementById('toggleNote').textContent = o==='A'
+    ? 'Pure villa: Aug 22 → 29, full 7-night listed price.'
+    : 'City + Villa: Barcelona Aug 21–23 (CHF 1,200 flat est.) → villa Aug 23–29 at 6/7 proportional rate.';
+  renderCards(); renderMoney();
+}
+
+/* ============ MODAL ============ */
+function openModal(id){
+  const p = P.find(x=>x.id===id);
+  const bars = Object.keys(W).map(k=>`
+    <div><div class="sl"><span>${SL[k]} <span style="color:var(--dim)">(${Math.round(W[k]*100)}%)</span></span><span>${p.score[k]}</span></div>
+    <div class="sb"><i style="width:${p.score[k]}%"></i></div></div>`).join('');
+  document.getElementById('mbox').innerHTML = `
+    <button class="mclose" onclick="closeModal()">✕</button>
+    <h3>${p.short} · ${p.name}</h3>
+    <p style="color:var(--muted);font-size:.83rem">${p.sub} — ★ ${p.rating} (${p.reviews} reviews)</p>
+    <div class="msec"><h5>Suitability score · ${p.total}/100</h5><div class="scorebars">${bars}</div></div>
+    <div class="msec"><h5>Sleeping arrangements</h5><p>${p.deep.sleeps}</p></div>
+    <div class="msec"><h5>Fun on site</h5><p>${p.deep.fun}</p></div>
+    <div class="msec"><h5>Rules & fees</h5><p>${p.deep.rules}</p></div>
+    <div class="msec"><h5>What reviews say</h5><p>${p.deep.reviews}</p></div>
+    <div class="msec"><h5>Verdict for 8 guys</h5><p style="color:var(--txt)">${p.deep.verdict}</p></div>
+    <div class="msec"><a class="btn primary" style="display:inline-block;padding:11px 22px" href="${p.url}" target="_blank" rel="noopener">Open listing on Airbnb ↗</a></div>`;
+  document.getElementById('modal').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); document.body.style.overflow=''; }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
+/* ============ BED DRAFT ============ */
+const BEDS = {
+  p1:[ {room:'Suite 1 (ground, ensuite, 40 m²)', beds:['Double bed']},
+       {room:'Suite 2 (ground, ensuite, 40 m²)', beds:['Double bed','Sofa bed']},
+       {room:'Upstairs room (20 m², no door!)', beds:['Double bed']},
+       {room:'Tower room (bunks)', beds:['Bunk top','Bunk bottom','Bunk top 2','Bunk bottom 2']},
+       {room:'Pool outbuilding (own bath)', beds:['Double bed','Sofa bed','Single A','Single B']} ],
+  p2:[ {room:'Master (ground, ensuite, balcony)', beds:['Single 1','Single 2']},
+       {room:'Bedroom 2 (ground, balcony)', beds:['Single 1','Single 2']},
+       {room:'Bedroom 4 (upstairs, billiard loft)', beds:['Single 1','Single 2']},
+       {room:'Bedroom 5 (upstairs, billiard loft)', beds:['Single 1','Single 2']},
+       {room:'Garden annex (private bath & entrance)', beds:['Single 1','Single 2','Bunk top','Bunk bottom']} ],
+  p3:[ {room:'Bedroom 1 (fireplace)', beds:['Single 1','Single 2']},
+       {room:'Bedroom 2 (fireplace)', beds:['Single 1','Single 2']},
+       {room:'Bedroom 3 (terrace)', beds:['Single 1','Single 2']},
+       {room:'Bedroom 4 (terrace)', beds:['Double bed']},
+       {room:'Bedroom 5 (fireplace)', beds:['Double bed']},
+       {room:'Service room (interior vent.)', beds:['Single']} ]
+};
+let names = ['Finn','Smoeni','Stegi','Ellis','Jürg','Burri','Deif','Gerry'];
+let bedTab = 'p1';
+let assign = { p1:{}, p2:{}, p3:{} };
+
+function renderNames(){
+  document.getElementById('namesbar').innerHTML = names.map((n,i)=>
+    `<input value="${n}" maxlength="14" onchange="names[${i}]=this.value||'Guy ${i+1}';renderRooms()">`).join('');
+}
+function renderTabs(){
+  document.getElementById('bedtabs').innerHTML = P.map(p=>
+    `<button class="${bedTab===p.id?'on':''}" onclick="bedTab='${p.id}';renderTabs();renderRooms()">${p.short} · ${p.name}</button>`).join('');
+}
+function renderRooms(){
+  const rooms = BEDS[bedTab];
+  document.getElementById('rooms').innerHTML = rooms.map((r,ri)=>`
+    <div class="room"><h4>${r.room}</h4><div class="rmeta">${r.beds.length} sleep spot${r.beds.length>1?'s':''}</div>
+      ${r.beds.map((b,bi)=>{
+        const key = ri+'-'+bi, cur = assign[bedTab][key]||'';
+        return `<div class="bed"><span>🛏 ${b}</span>
+          <select onchange="assign['${bedTab}']['${key}']=this.value;renderCount()">
+            <option value="">— free —</option>
+            ${names.map(n=>`<option ${cur===n?'selected':''}>${n}</option>`).join('')}
+          </select></div>`;
+      }).join('')}
+    </div>`).join('');
+  renderCount();
+}
+function renderCount(){
+  const vals = Object.values(assign[bedTab]).filter(Boolean);
+  const unique = new Set(vals);
+  const dupes = vals.length - unique.size;
+  document.getElementById('assigncount').innerHTML =
+    `<b>${unique.size}/8</b> guys assigned in this property` +
+    (dupes>0 ? ` · <span style="color:var(--amber)">⚠️ someone is in ${dupes+1} beds at once — impressive, but fix it</span>` : '');
+}
+
+/* ============ VOTE ============ */
+let votes = { p1:0, p2:0, p3:0 };
+function renderVotes(){
+  const tot = votes.p1+votes.p2+votes.p3;
+  document.getElementById('votegrid').innerHTML = P.map(p=>{
+    const v = votes[p.id], pct = tot? Math.round(v/tot*100):0;
+    return `<button class="votebtn" onclick="votes['${p.id}']++;renderVotes()">
+      <div class="vname">${p.short} · ${p.name}</div>
+      <div class="vhint">Score ${p.total} · ★ ${p.rating} · tap to vote</div>
+      <div class="votebar"><i style="width:${pct}%"></i></div>
+      <div class="votecount"><b>${v}</b> vote${v!==1?'s':''} ${tot?'· '+pct+'%':''}</div>
+    </button>`;
+  }).join('');
+}
+function resetVotes(){ votes={p1:0,p2:0,p3:0}; renderVotes(); toast('Votes reset'); }
+function copyVotes(){
+  const tot = votes.p1+votes.p2+votes.p3;
+  const lines = ['🏖️ COSTA BRAVA VOTE RESULTS ('+tot+' votes)'];
+  [...P].sort((a,b)=>votes[b.id]-votes[a.id]).forEach((p,i)=>
+    lines.push(`${['🥇','🥈','🥉'][i]} ${p.short} ${p.name}: ${votes[p.id]} vote${votes[p.id]!==1?'s':''}`));
+  lines.push('', 'Option '+OPT+' pricing · per person: ' +
+    P.map(p=>p.short+' '+chf2(priceFor(p,OPT).pp)).join(' · '));
+  navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Copied — paste it in the group chat 📲'))
+    .catch(()=>toast('Copy blocked — screenshot instead'));
+}
+
+/* ============ PACKING ============ */
+const PACK = {
+  '🏖️ Beach & Pool':['Swim shorts ×2','Quick-dry towel (villas provide pool towels — P2 charges €8.50!)','Sunglasses + strap','Reef-safe SPF 50','Flip flops','Snorkel mask (Aiguablava is crystal)','Waterproof phone pouch'],
+  '🎾 Sport Mode':['Padel racket (or rent at the club)','Indoor + outdoor sports shoes','Gym shorts & tees ×4','Football for the garden (P2 has a fenced pitch-sized lawn)','Cycling kit if riding Girona routes','Blister plasters'],
+  '🌙 Nights Out':['1 smart-casual outfit (Michelin reservations!)','Light overshirt for 20°C nights','Decent sneakers','Cash for chiringuitos','Power bank for the way home'],
+  '🧠 Group Logistics':['Bluetooth speaker (outdoors = quiet-hours aware)','Cards / poker set','EU plug adapters (CH ≠ ES sockets!)','Painkillers & rehydration salts','Driving licence + IDP if needed','Booking confirmations + host phone numbers','Splitwise set up before day 1']
+};
+function renderPack(){
+  document.getElementById('packgrid').innerHTML = Object.entries(PACK).map(([cat,items])=>`
+    <div class="packcat"><h4>${cat}</h4>
+      ${items.map(it=>`<label><input type="checkbox" onchange="packProgress()"><span>${it}</span></label>`).join('')}
+    </div>`).join('');
+}
+function packProgress(){
+  const boxes = [...document.querySelectorAll('.packcat input')];
+  const done = boxes.filter(b=>b.checked).length;
+  document.getElementById('packbar').style.width = (done/boxes.length*100)+'%';
+}
+
+/* ============ MAP ============ */
+const PLACES = [
+  // Stays (approximate — Airbnb hides exact addresses until booking)
+  {cat:'stay', emoji:'🏠', name:'P1 · Two-Pool Girona Villa', lat:41.984, lng:2.885, note:'Suitability 80 · 2 pools, billiards · location approximate', link:'https://www.airbnb.com/rooms/19041226'},
+  {cat:'stay', emoji:'🏠', name:'P2 · Mas Maria Carmen Dalmau', lat:42.066, lng:2.832, note:'Suitability 67 · all single beds, sports-team friendly · Ravós del Terri', link:'https://www.airbnb.com/rooms/1046234322442635759'},
+  {cat:'stay', emoji:'🏠', name:'P3 · Begur Masía (Mas Frigolet)', lat:41.966, lng:3.130, note:'Suitability 75 · best location, ⚠️ families-only rule · location approximate', link:'https://www.airbnb.com/rooms/12063513'},
+  {cat:'stay', emoji:'🏙️', name:'Barcelona (Option B, 2 nights)', lat:41.3874, lng:2.1686, note:'Aug 21–23 if you take the City + Villa split · CHF 1,200 group est.', skipBounds:true},
+  // Padel & sport
+  {cat:'padel', emoji:'🎾', name:'Pádel Indians Begur', lat:41.9545, lng:3.2075, note:'4 courts + 200 m² pool + bar/restaurant, in Begur itself', link:'https://www.padelindians.cat/en'},
+  {cat:'padel', emoji:'🎾', name:'Serres de Pals Sport Club', lat:41.999, lng:3.160, note:'4 padel courts with floodlights, near Pals golf', link:'https://playtomic.com/clubs/serres-de-pals-sport-club'},
+  {cat:'padel', emoji:'🎾', name:'La Granota · Tennis i Pàdel Palafrugell', lat:41.910, lng:3.158, note:'5 padel + 2 tennis courts, bookable on Playtomic', link:'https://playtomic.com/clubs/tennis-i-padel-palafrugell'},
+  {cat:'padel', emoji:'🎾', name:'Gimnàs Triops, Banyoles', lat:42.117, lng:2.766, note:'3 padel courts, online booking · 10 min from P2'},
+  {cat:'padel', emoji:'🎾', name:'Club Tennis Banyoles', lat:42.124, lng:2.758, note:'2 padel courts + tennis · 10 min from P2'},
+  {cat:'padel', emoji:'🚣', name:'Lake Banyoles', lat:42.123, lng:2.755, note:'Kayak, SUP, open-water swimming · 1992 Olympic rowing lake'},
+  // Beaches & chiringuitos
+  {cat:'beach', emoji:'🏖️', name:'Aiguablava', lat:41.935, lng:3.218, note:'Crystal-clear cove, the Begur classic'},
+  {cat:'beach', emoji:'🏖️', name:'Sa Tuna', lat:41.949, lng:3.230, note:'Tiny fishing-village cove, great swimming'},
+  {cat:'beach', emoji:'🏖️', name:'Sa Riera', lat:41.974, lng:3.210, note:'Biggest Begur beach, beach bars'},
+  {cat:'beach', emoji:'🏖️', name:'Platja Fonda', lat:41.940, lng:3.223, note:'Wild, deep-water beach below cliffs — fewer crowds'},
+  {cat:'beach', emoji:'🏖️', name:'Platja de Pals', lat:41.987, lng:3.202, note:'Long sandy beach, room for games'},
+  {cat:'beach', emoji:'🍹', name:'Xiringuito Illa Roja', lat:41.969, lng:3.210, note:'Legendary chiringuito on the sand between Sa Riera & Pals'},
+  // Food
+  {cat:'food', emoji:'🍽️', name:'El Celler de Can Roca', lat:41.993, lng:2.808, note:'3★ Michelin, multiple-time world #1 — book months ahead', link:'https://cellercanroca.com'},
+  {cat:'food', emoji:'🍽️', name:'Bo.TiC, Corçà', lat:41.988, lng:3.012, note:'2★ Michelin, creative Catalan · 15 min from P3'},
+  {cat:'food', emoji:'🍽️', name:'Casamar, Llafranc', lat:41.892, lng:3.194, note:'1★ Michelin, seafood with harbour views'},
+  {cat:'food', emoji:'🔥', name:'Toc al Mar, Aiguablava', lat:41.935, lng:3.219, note:'Charcoal BBQ on the sand — peak chiringuito energy'},
+  {cat:'food', emoji:'🏰', name:'Peratallada', lat:41.978, lng:3.090, note:'Medieval town packed with restaurants & bars'},
+  {cat:'food', emoji:'🏛️', name:'Girona Old Town', lat:41.987, lng:2.825, note:'Tapas crawls, Game-of-Thrones steps, nightlife'}
+];
+const CATS = { stay:['🏠 The 3 Villas','stay'], padel:['🎾 Padel & Sport','padel'], beach:['🏖️ Beaches','beach'], food:['🍽️ Food & Towns','food'] };
+let map, layerGroups = {};
+
+function initMap(){
+  if (typeof L === 'undefined'){
+    // No Leaflet (offline or JS-less preview): render a static, readable place list instead
+    const groups = Object.keys(CATS).map(c => `
+      <div style="margin-bottom:14px">
+        <div style="font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent2);margin-bottom:7px">${CATS[c][0]}</div>
+        ${PLACES.filter(p=>p.cat===c).map(p=>`
+          <div style="font-size:.8rem;padding:4px 0;border-bottom:1px solid #1c2536">
+            ${p.emoji} <b>${p.name}</b> — <span style="color:var(--muted)">${p.note}</span>
+          </div>`).join('')}
+      </div>`).join('');
+    document.getElementById('map').innerHTML =
+      `<div style="padding:18px;height:100%;overflow-y:auto">
+        <div style="font-size:.78rem;color:var(--amber);margin-bottom:12px">🗺️ The interactive map loads when this page is opened in a browser with internet — here's the full list meanwhile:</div>
+        ${groups}</div>`;
+    document.getElementById('mapfilters').style.display = 'none';
+    return;
+  }
+  // clear any pre-rendered fallback content & restore filters (in case of static bake)
+  document.getElementById('map').innerHTML = '';
+  document.getElementById('mapfilters').style.display = '';
+  map = L.map('map', { scrollWheelZoom:false, tap:true });
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution:'&copy; OpenStreetMap &copy; CARTO', maxZoom:18
+  }).addTo(map);
+  map.on('focus click', ()=> map.scrollWheelZoom.enable());
+
+  const bounds = [];
+  Object.keys(CATS).forEach(c => layerGroups[c] = L.layerGroup().addTo(map));
+  PLACES.forEach(pl => {
+    const icon = L.divIcon({ className:'', html:`<div class="pin ${pl.cat}">${pl.emoji}</div>`,
+      iconSize:[pl.cat==='stay'?40:34, pl.cat==='stay'?40:34], iconAnchor:[pl.cat==='stay'?20:17, pl.cat==='stay'?20:17] });
+    const gmaps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name+' Catalonia')}`;
+    const m = L.marker([pl.lat, pl.lng], {icon}).bindPopup(
+      `<span class="pcat">${CATS[pl.cat][0]}</span><br><b>${pl.name}</b>
+       <div class="pnote">${pl.note}</div>
+       ${pl.link?`<a href="${pl.link}" target="_blank" rel="noopener">Website ↗</a> · `:''}<a href="${gmaps}" target="_blank" rel="noopener">Directions ↗</a>`);
+    m.addTo(layerGroups[pl.cat]);
+    if(!pl.skipBounds) bounds.push([pl.lat, pl.lng]);
+  });
+  map.fitBounds(bounds, { padding:[36,36] });
+  renderMapFilters();
+}
+let catOn = { stay:true, padel:true, beach:true, food:true };
+function renderMapFilters(){
+  document.getElementById('mapfilters').innerHTML = Object.entries(CATS).map(([k,v])=>
+    `<button class="${catOn[k]?'on':''}" onclick="toggleCat('${k}')">${v[0]}</button>`).join('');
+}
+function toggleCat(k){
+  catOn[k] = !catOn[k];
+  catOn[k] ? layerGroups[k].addTo(map) : map.removeLayer(layerGroups[k]);
+  renderMapFilters();
+}
+
+/* ============ TOAST ============ */
+let toastT;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* ============ INIT ============ */
+renderCards(); renderMoney(); renderNames(); renderTabs(); renderRooms(); renderVotes(); renderPack(); initMap();
+</script>
+
+
+</body></html>
